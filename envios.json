@@ -7119,7 +7119,7 @@
   "data_entrega": "",
   "ent_dehon": "07/08/2026",
   "dias_uteis": 6,
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento"
  },
  {
@@ -7578,7 +7578,7 @@
   "data_entrega": "",
   "ent_dehon": "",
   "dias_uteis": 9,
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento"
  },
  {
@@ -7609,11 +7609,11 @@
   "cpf": "72622024304",
   "telefone": "85987710573",
   "prev_entrega": "03/12/2026",
-  "data_entrega": "",
+  "data_entrega": "02/12/2026",
   "ent_dehon": "10/08/2026",
   "dias_uteis": 2,
-  "ultima_atualizacao": "02/12/2026 07:39",
-  "status": "Em andamento"
+  "ultima_atualizacao": "02/12/2026 22:08",
+  "status": "Entregue"
  },
  {
   "awb": "57773658255",
@@ -7782,7 +7782,7 @@
   "data_entrega": "",
   "ent_dehon": "11/08/2026",
   "dias_uteis": "",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento"
  },
  {
@@ -8989,7 +8989,7 @@
   "data_entrega": "",
   "ent_dehon": "17/08/2026",
   "dias_uteis": "",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento"
  },
  {
@@ -9448,7 +9448,7 @@
   "data_entrega": "",
   "ent_dehon": "",
   "dias_uteis": "",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento"
  },
  {
@@ -9465,7 +9465,7 @@
   "data_entrega": "",
   "ent_dehon": "",
   "dias_uteis": "",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento"
  },
  {
@@ -9720,7 +9720,7 @@
   "data_entrega": "",
   "ent_dehon": "27/08/2026",
   "dias_uteis": "",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento"
  },
  {
@@ -10426,7 +10426,7 @@
   "data_entrega": "",
   "ent_dehon": "",
   "dias_uteis": "",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento"
  },
  {
@@ -10562,7 +10562,7 @@
   "data_entrega": "",
   "ent_dehon": "",
   "dias_uteis": "",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento"
  },
  {
@@ -10579,7 +10579,7 @@
   "data_entrega": "",
   "ent_dehon": "",
   "dias_uteis": "",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento"
  },
  {
@@ -11945,7 +11945,7 @@
   "data_entrega": "",
   "ent_dehon": "06/10/2026",
   "dias_uteis": "12/10/2026",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento"
  },
  {
@@ -12047,7 +12047,7 @@
   "data_entrega": "",
   "ent_dehon": "07/10/2026",
   "dias_uteis": "13/10/2026",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento"
  },
  {
@@ -12802,7 +12802,7 @@
   "data_entrega": "",
   "ent_dehon": "23/10/2026",
   "dias_uteis": "29/10/2026",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento"
  },
  {
@@ -13176,7 +13176,7 @@
   "data_entrega": "",
   "ent_dehon": "30/10/2026",
   "dias_uteis": "05/11/2026",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento"
  },
  {
@@ -13244,7 +13244,7 @@
   "data_entrega": "",
   "ent_dehon": "03/11/2026",
   "dias_uteis": "09/11/2026",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento"
  },
  {
@@ -14281,7 +14281,7 @@
   "data_entrega": "",
   "ent_dehon": "19/11/2026",
   "dias_uteis": "25/11/2026",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento"
  },
  {
@@ -14400,8 +14400,8 @@
   "data_entrega": "",
   "ent_dehon": "26/11/2026",
   "dias_uteis": "02/12/2026",
-  "ultima_atualizacao": "02/12/2026 07:39",
-  "status": "Em andamento"
+  "ultima_atualizacao": "02/12/2026 22:08",
+  "status": "Saiu para Entrega"
  },
  {
   "awb": "57762250086",
@@ -14466,7 +14466,7 @@
   "telefone": "11995972926",
   "prev_entrega": "07/12/2026",
   "data_entrega": "",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento",
   "ent_dehon": "26/11/2026",
   "dias_uteis": "02/12/2026"
@@ -14517,7 +14517,7 @@
   "telefone": "17863400496",
   "prev_entrega": "04/12/2026",
   "data_entrega": "",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento",
   "ent_dehon": "30/11/2026",
   "dias_uteis": "05/12/2026"
@@ -14551,7 +14551,7 @@
   "telefone": "11958725789",
   "prev_entrega": "10/12/2026",
   "data_entrega": "",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento",
   "ent_dehon": "30/11/2026",
   "dias_uteis": "05/12/2026"
@@ -14568,7 +14568,7 @@
   "telefone": "11941617311",
   "prev_entrega": "07/12/2026",
   "data_entrega": "",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento",
   "ent_dehon": "27/11/2026",
   "dias_uteis": "03/12/2026"
@@ -14585,7 +14585,7 @@
   "telefone": "11974087087",
   "prev_entrega": "10/12/2026",
   "data_entrega": "",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento",
   "ent_dehon": "30/11/2026",
   "dias_uteis": "05/12/2026"
@@ -14602,7 +14602,7 @@
   "telefone": "94991006222",
   "prev_entrega": "08/12/2026",
   "data_entrega": "",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento",
   "ent_dehon": "28/11/2026",
   "dias_uteis": "04/12/2026"
@@ -14619,7 +14619,7 @@
   "telefone": "88999643788",
   "prev_entrega": "15/12/2026",
   "data_entrega": "",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento",
   "ent_dehon": "",
   "dias_uteis": ""
@@ -14636,7 +14636,7 @@
   "telefone": "11992766363",
   "prev_entrega": "11/12/2026",
   "data_entrega": "",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento",
   "ent_dehon": "",
   "dias_uteis": ""
@@ -14653,7 +14653,92 @@
   "telefone": "85999568967",
   "prev_entrega": "03/12/2026",
   "data_entrega": "",
-  "ultima_atualizacao": "02/12/2026 07:39",
+  "ultima_atualizacao": "02/12/2026 22:08",
+  "status": "Em andamento",
+  "ent_dehon": "",
+  "dias_uteis": ""
+ },
+ {
+  "awb": "57792058750",
+  "requisicao": "",
+  "destinatario": "JOAO AGRIPINO LEANDRO",
+  "destino": "Carapicuiba/SP",
+  "emissao": "02/12/2026",
+  "frete": "44.94",
+  "valor_produto": "931.00",
+  "cpf": "56354878820",
+  "telefone": "11982653222",
+  "prev_entrega": "09/12/2026",
+  "data_entrega": "",
+  "ultima_atualizacao": "02/12/2026 22:08",
+  "status": "Em andamento",
+  "ent_dehon": "",
+  "dias_uteis": ""
+ },
+ {
+  "awb": "57792056016",
+  "requisicao": "",
+  "destinatario": "HUGO PLINIO DIAS MOTTA",
+  "destino": "Itapaje/CE",
+  "emissao": "02/12/2026",
+  "frete": "79.49",
+  "valor_produto": "931.00",
+  "cpf": "41382935315",
+  "telefone": "85991280435",
+  "prev_entrega": "15/12/2026",
+  "data_entrega": "",
+  "ultima_atualizacao": "02/12/2026 22:08",
+  "status": "Em andamento",
+  "ent_dehon": "",
+  "dias_uteis": ""
+ },
+ {
+  "awb": "57792046264",
+  "requisicao": "",
+  "destinatario": "ALISSON NUERNBERG",
+  "destino": "Tubarao/SC",
+  "emissao": "02/12/2026",
+  "frete": "53.74",
+  "valor_produto": "1150.00",
+  "cpf": "00650299922",
+  "telefone": "91981297475",
+  "prev_entrega": "14/12/2026",
+  "data_entrega": "",
+  "ultima_atualizacao": "02/12/2026 22:08",
+  "status": "Em andamento",
+  "ent_dehon": "",
+  "dias_uteis": ""
+ },
+ {
+  "awb": "57792017763",
+  "requisicao": "",
+  "destinatario": "NEIDE DE ALBUQUERQUE DURAND",
+  "destino": "Fortaleza/CE",
+  "emissao": "02/12/2026",
+  "frete": "40.74",
+  "valor_produto": "2084.00",
+  "cpf": "38230445320",
+  "telefone": "85988461315",
+  "prev_entrega": "04/12/2026",
+  "data_entrega": "",
+  "ultima_atualizacao": "02/12/2026 22:08",
+  "status": "Em andamento",
+  "ent_dehon": "",
+  "dias_uteis": ""
+ },
+ {
+  "awb": "57792021580",
+  "requisicao": "",
+  "destinatario": "JONAS JAK",
+  "destino": "Campo Limpo Paulista/SP",
+  "emissao": "02/12/2026",
+  "frete": "65.37",
+  "valor_produto": "592.39",
+  "cpf": "32531445854",
+  "telefone": "11974594293",
+  "prev_entrega": "11/12/2026",
+  "data_entrega": "",
+  "ultima_atualizacao": "02/12/2026 22:08",
   "status": "Em andamento",
   "ent_dehon": "",
   "dias_uteis": ""
