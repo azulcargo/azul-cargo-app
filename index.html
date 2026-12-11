@@ -485,19 +485,43 @@ function situacaoDehon(r, hoje) {
   return lim < hoje ? 'Vencido' : 'Em aberto';
 }
 
+// Situacao em relacao ao PRAZO DEHON (Ent_Dehon = Prod_Dehon + 5 dias uteis) comparado com a entrega REAL.
+// dias: entregue  -> entrega real - prazo Dehon (negativo = antes do prazo, positivo = atraso)
+//       em aberto -> hoje - prazo Dehon         (negativo = dias que faltam, positivo = dias de atraso)
+const XL_SEM_DEHON = 'Sem Prod_Dehon';
+const XL_ORDEM_DEHON = ['Entregue no prazo', 'Entregue fora do prazo', 'Em trânsito — no prazo', 'Atrasado (não entregue)', 'Cancelado', XL_SEM_DEHON];
+function situacaoPrazoDehon(r, hoje) {
+  if (r.status === 'Cancelado') return { sit: 'Cancelado', dias: null };
+  const lim = limiteDehon(r.ent_dehon), ent = parseBR(r.data_entrega);
+  if (!lim) return { sit: XL_SEM_DEHON, dias: null };
+  if (r.status === 'Entregue') {
+    if (!ent) return { sit: XL_SEM_DEHON, dias: null };
+    const dias = Math.round((ent - lim) / 86400000);
+    return { sit: dias <= 0 ? 'Entregue no prazo' : 'Entregue fora do prazo', dias };
+  }
+  const dias = Math.round((hoje - lim) / 86400000);
+  return { sit: dias > 0 ? 'Atrasado (não entregue)' : 'Em trânsito — no prazo', dias };
+}
+// Situacao resumida em relacao a previsao da AZUL (coluna de apoio)
+function situacaoAzulCurta(r, hoje) {
+  const s = situacaoPrazo(r, hoje).sit;
+  return { 'Entregue no prazo': 'No prazo', 'Entregue fora do prazo': 'Fora do prazo', 'Em trânsito — no prazo': 'Em trânsito',
+           'Atrasado (não entregue)': 'Atrasado', 'Cancelado': '', 'Sem previsão': '' }[s] || '';
+}
+
 function montarWorkbook(ExcelJS, lista, info) {
   const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-  // datas como data de verdade do Excel (permite filtrar/ordenar por data)
   const xd = v => { const d = (v instanceof Date) ? v : parseBR(v); return d ? new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) : null; };
   const num = v => { const n = parseFloat(v); return isFinite(n) && n > 0 ? n : null; };
   const borda = { style: 'thin', color: { argb: 'FFD9DEE7' } };
   const bordas = { top: borda, left: borda, bottom: borda, right: borda };
   const fill = argb => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
+  const cores = Object.assign({}, XL_CORES); cores[XL_SEM_DEHON] = XL_CORES['Sem previsão'];
 
   const linhas = lista.map(r => {
-    const s = situacaoPrazo(r, hoje);
+    const s = situacaoPrazoDehon(r, hoje);
     return { r, sit: s.sit, dias: s.dias, uf: ((r.destino || '').split('/')[1] || '').trim().toUpperCase(),
-             limDehon: limiteDehon(r.ent_dehon), sitDehon: situacaoDehon(r, hoje) };
+             limDehon: limiteDehon(r.ent_dehon), sitAzul: situacaoAzulCurta(r, hoje) };
   });
 
   const wb = new ExcelJS.Workbook();
@@ -524,15 +548,15 @@ function montarWorkbook(ExcelJS, lista, info) {
     c.alignment = { horizontal: i === 0 ? 'left' : 'center', vertical: 'middle', wrapText: true };
   });
 
-  // Situacao do prazo (formulas apontam para a aba Envios: se editar la, atualiza aqui)
-  cab(5, ['Situação do prazo (Azul)', 'Qtde', '% do total']);
-  const cont = {}; XL_ORDEM.forEach(k => cont[k] = 0); linhas.forEach(l => cont[l.sit]++);
+  // Situacao do prazo DEHON (formulas apontam para a aba Envios)
+  cab(5, ['Situação do prazo (Dehon)', 'Qtde', '% do total']);
+  const cont = {}; XL_ORDEM_DEHON.forEach(k => cont[k] = 0); linhas.forEach(l => cont[l.sit]++);
   const total = linhas.length;
-  XL_ORDEM.forEach((k, i) => {
-    const row = 6 + i, cor = XL_CORES[k];
+  XL_ORDEM_DEHON.forEach((k, i) => {
+    const row = 6 + i, cor = cores[k];
     const a = rs.getCell(row, 1), b = rs.getCell(row, 2), c = rs.getCell(row, 3);
     a.value = k; a.fill = fill(cor.fill); a.font = { bold: true, color: { argb: cor.font } };
-    b.value = { formula: `COUNTIF(Envios!$I:$I,A${row})`, result: cont[k] };
+    b.value = { formula: `COUNTIF(Envios!$J:$J,A${row})`, result: cont[k] };
     c.value = { formula: `IF($B$12=0,0,B${row}/$B$12)`, result: total ? cont[k] / total : 0 }; c.numFmt = '0.0%';
     [a, b, c].forEach(x => x.border = bordas); b.alignment = c.alignment = { horizontal: 'center' };
   });
@@ -544,32 +568,35 @@ function montarWorkbook(ExcelJS, lista, info) {
   // Indicadores
   const noPrazo = cont['Entregue no prazo'], fora = cont['Entregue fora do prazo'];
   const atrasosEnt = linhas.filter(l => l.sit === 'Entregue fora do prazo').map(l => l.dias);
+  const adiant = linhas.filter(l => l.sit === 'Entregue no prazo').map(l => l.dias);
   const freteTot = lista.reduce((s, r) => s + (num(r.frete) || 0), 0);
   const notaTot = lista.reduce((s, r) => s + (num(r.valor_produto) || 0), 0);
-  const dNo = linhas.filter(l => l.sitDehon === 'No prazo').length, dFora = linhas.filter(l => l.sitDehon === 'Fora do prazo').length;
+  const aNo = linhas.filter(l => l.sitAzul === 'No prazo').length, aFora = linhas.filter(l => l.sitAzul === 'Fora do prazo').length;
   cab(14, ['Indicadores', 'Valor']);
   const ind = [
-    ['Entregas no prazo da Azul (sobre o total entregue)', { formula: 'IF(B6+B7=0,0,B6/(B6+B7))', result: (noPrazo + fora) ? noPrazo / (noPrazo + fora) : 0 }, '0.0%'],
-    ['Atraso médio das entregas fora do prazo (dias)', { formula: 'IFERROR(AVERAGEIF(Envios!$I:$I,A7,Envios!$J:$J),0)', result: atrasosEnt.length ? atrasosEnt.reduce((a, b) => a + b, 0) / atrasosEnt.length : 0 }, '0.0'],
+    ['Entregas dentro do prazo Dehon (sobre o total entregue com Prod_Dehon)', { formula: 'IF(B6+B7=0,0,B6/(B6+B7))', result: (noPrazo + fora) ? noPrazo / (noPrazo + fora) : 0 }, '0.0%'],
+    ['Folga média das entregas no prazo (dias antes do prazo Dehon)', { formula: 'IFERROR(-AVERAGEIF(Envios!$J:$J,A6,Envios!$K:$K),0)', result: adiant.length ? -adiant.reduce((a, b) => a + b, 0) / adiant.length : 0 }, '0.0'],
+    ['Atraso médio das entregas fora do prazo Dehon (dias)', { formula: 'IFERROR(AVERAGEIF(Envios!$J:$J,A7,Envios!$K:$K),0)', result: atrasosEnt.length ? atrasosEnt.reduce((a, b) => a + b, 0) / atrasosEnt.length : 0 }, '0.0'],
     ['Maior atraso em uma entrega (dias)', atrasosEnt.length ? Math.max(...atrasosEnt) : 0, '0'],
-    ['Entregas dentro do prazo Dehon (Ent_Dehon)', { formula: 'COUNTIF(Envios!$M:$M,"No prazo")', result: dNo }, '0'],
-    ['Entregas fora do prazo Dehon (Ent_Dehon)', { formula: 'COUNTIF(Envios!$M:$M,"Fora do prazo")', result: dFora }, '0'],
+    ['Entregas dentro da previsão da Azul', { formula: 'COUNTIF(Envios!$M:$M,"No prazo")', result: aNo }, '0'],
+    ['Entregas fora da previsão da Azul', { formula: 'COUNTIF(Envios!$M:$M,"Fora do prazo")', result: aFora }, '0'],
     ['Frete total (R$)', { formula: 'SUM(Envios!$N:$N)', result: freteTot }, '#,##0.00'],
     ['Valor total das notas (R$)', { formula: 'SUM(Envios!$O:$O)', result: notaTot }, '#,##0.00'],
   ];
   ind.forEach((x, i) => {
     const a = rs.getCell(15 + i, 1), b = rs.getCell(15 + i, 2);
-    a.value = x[0]; b.value = x[1]; b.numFmt = x[2]; b.font = { bold: true }; b.alignment = { horizontal: 'center' };
+    a.value = x[0]; b.value = x[1]; b.numFmt = x[2]; b.font = { bold: true }; b.alignment = { horizontal: 'center', vertical: 'middle' };
     a.border = b.border = bordas; a.alignment = { wrapText: true, vertical: 'middle' };
+    if (x[0].length > 48) rs.getRow(15 + i).height = 30;
   });
 
   // Por UF
   const ufs = {}; linhas.forEach(l => { const u = l.uf || '(sem UF)'; (ufs[u] = ufs[u] || { t: 0, n: 0, f: 0, a: 0 }); ufs[u].t++; if (l.sit === 'Entregue no prazo') ufs[u].n++; if (l.sit === 'Entregue fora do prazo') ufs[u].f++; if (l.sit === 'Atrasado (não entregue)') ufs[u].a++; });
   const l0 = 15 + ind.length + 1;
-  cab(l0, ['Por estado (UF)', 'Total', 'No prazo', 'Fora do prazo', 'Atrasados', '% no prazo']);
+  cab(l0, ['Por estado (UF) — prazo Dehon', 'Total', 'No prazo', 'Fora do prazo', 'Atrasados', '% no prazo']);
   Object.keys(ufs).sort((a, b) => ufs[b].t - ufs[a].t || a.localeCompare(b)).forEach((u, i) => {
     const row = l0 + 1 + i, v = ufs[u], ehUf = u !== '(sem UF)';
-    const f = (crit, res) => ehUf ? { formula: `COUNTIFS(Envios!$E:$E,$A${row},Envios!$I:$I,"${crit}")`, result: res } : res;
+    const f = (crit, res) => ehUf ? { formula: `COUNTIFS(Envios!$E:$E,$A${row},Envios!$J:$J,"${crit}")`, result: res } : res;
     rs.getCell(row, 1).value = u;
     rs.getCell(row, 2).value = ehUf ? { formula: `COUNTIF(Envios!$E:$E,$A${row})`, result: v.t } : v.t;
     rs.getCell(row, 3).value = f('Entregue no prazo', v.n);
@@ -583,16 +610,17 @@ function montarWorkbook(ExcelJS, lista, info) {
   });
   const ln = l0 + 2 + Object.keys(ufs).length;
   rs.mergeCells(ln, 1, ln, 6);
-  rs.getCell(ln, 1).value = 'Prazo da Azul = data "Entrega até" informada no rastreio.  Dias vs. previsão: negativo = antes do prazo, positivo = dias de atraso.  Prazo Dehon (Ent_Dehon) = Prod_Dehon + 5 dias úteis (sábado conta).';
+  rs.getCell(ln, 1).value = 'Prazo Dehon (Ent_Dehon) = Prod_Dehon + 5 dias úteis (sábado conta).  Dias vs. prazo Dehon = entrega real − prazo Dehon: negativo = entregue antes do prazo, positivo = dias de atraso (para envios ainda não entregues, conta até hoje).  "Sem Prod_Dehon" = envio sem data de produção/retirada cadastrada, não dá para avaliar o prazo.  A previsão da Azul ("Entrega até") aparece só como apoio.';
   rs.getCell(ln, 1).font = { italic: true, size: 9, color: { argb: 'FF6C757D' } };
-  rs.getCell(ln, 1).alignment = { wrapText: true, vertical: 'top' }; rs.getRow(ln).height = 40;
+  rs.getCell(ln, 1).alignment = { wrapText: true, vertical: 'top' }; rs.getRow(ln).height = 54;
 
   // ------------------------------- ABA ENVIOS -------------------------------
   const ws = wb.addWorksheet('Envios', { views: [{ state: 'frozen', xSplit: 1, ySplit: 1 }] });
   const cols = [
     ['AWB', 15], ['Requisição', 12], ['Destinatário', 36], ['Destino', 24], ['UF', 6],
-    ['Emissão CTE', 13], ['Previsão Azul', 13], ['Entrega real', 13], ['Situação do prazo (Azul)', 26], ['Dias vs. previsão', 11],
-    ['Prod_Dehon', 13], ['Ent_Dehon (prazo)', 13], ['Situação Ent_Dehon', 15],
+    ['Emissão CTE', 13], ['Prod_Dehon', 13], ['Ent_Dehon (prazo)', 13], ['Entrega real', 13],
+    ['Situação do prazo (Dehon)', 26], ['Dias vs. prazo Dehon', 11],
+    ['Previsão Azul', 13], ['Situação Azul', 14],
     ['Frete (R$)', 12], ['Valor Nota (R$)', 14], ['Status', 18],
   ];
   ws.columns = cols.map(c => ({ width: c[1] }));
@@ -603,31 +631,32 @@ function montarWorkbook(ExcelJS, lista, info) {
     cel.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
   });
   linhas.forEach((l, i) => {
-    const r = l.r, row = ws.getRow(i + 2), cor = XL_CORES[l.sit];
+    const r = l.r, row = ws.getRow(i + 2), cor = cores[l.sit];
     row.values = [
       String(r.awb || ''), r.requisicao ? String(r.requisicao) : '', r.destinatario || '', r.destino || '', l.uf,
-      xd(r.emissao), xd(r.prev_entrega), xd(r.data_entrega), l.sit, l.dias,
-      xd(r.ent_dehon), xd(l.limDehon), l.sitDehon,
+      xd(r.emissao), xd(r.ent_dehon), xd(l.limDehon), xd(r.data_entrega),
+      l.sit, l.dias,
+      xd(r.prev_entrega), l.sitAzul,
       num(r.frete), num(r.valor_produto), r.status || '',
     ];
     for (let c = 1; c <= cols.length; c++) {
       const cel = row.getCell(c); cel.border = bordas; cel.alignment = { vertical: 'middle' };
-      if ([1, 2, 5, 6, 7, 8, 10, 11, 12, 13, 16].includes(c)) cel.alignment = { vertical: 'middle', horizontal: 'center' };
-      if ([6, 7, 8, 11, 12].includes(c)) cel.numFmt = 'dd/mm/yyyy';
+      if ([1, 2, 5, 6, 7, 8, 9, 11, 12, 13, 16].includes(c)) cel.alignment = { vertical: 'middle', horizontal: 'center' };
+      if ([6, 7, 8, 9, 12].includes(c)) cel.numFmt = 'dd/mm/yyyy';
       if (c === 14 || c === 15) cel.numFmt = '#,##0.00';
     }
-    const cs = row.getCell(9); cs.fill = fill(cor.fill); cs.font = { bold: true, color: { argb: cor.font } }; cs.alignment = { vertical: 'middle', horizontal: 'center' };
+    const cs = row.getCell(10); cs.fill = fill(cor.fill); cs.font = { bold: true, color: { argb: cor.font } }; cs.alignment = { vertical: 'middle', horizontal: 'center' };
     if (l.dias !== null) {
       const ruim = l.sit === 'Entregue fora do prazo' || l.sit === 'Atrasado (não entregue)';
-      const cd = row.getCell(10); cd.numFmt = '+0;-0;0';
+      const cd = row.getCell(11); cd.numFmt = '+0;-0;0';
       cd.font = { bold: ruim, color: { argb: ruim ? 'FFB02A37' : 'FF146C43' } };
-      if (l.sit === 'Entregue fora do prazo') row.getCell(8).font = { bold: true, color: { argb: 'FFB02A37' } };
-      if (l.sit === 'Atrasado (não entregue)') row.getCell(7).font = { bold: true, color: { argb: 'FF9A4A00' } };
+      if (l.sit === 'Entregue fora do prazo') row.getCell(9).font = { bold: true, color: { argb: 'FFB02A37' } };
+      if (l.sit === 'Atrasado (não entregue)') row.getCell(8).font = { bold: true, color: { argb: 'FF9A4A00' } };
     }
-    const cdh = row.getCell(13);
-    if (l.sitDehon === 'No prazo') cdh.font = { color: { argb: 'FF146C43' } };
-    if (l.sitDehon === 'Fora do prazo' || l.sitDehon === 'Vencido') cdh.font = { bold: true, color: { argb: 'FFB02A37' } };
-    if (l.sitDehon === 'Em aberto') cdh.font = { color: { argb: 'FF1B4F9C' } };
+    const ca = row.getCell(13);
+    if (l.sitAzul === 'No prazo') ca.font = { color: { argb: 'FF146C43' } };
+    if (l.sitAzul === 'Fora do prazo' || l.sitAzul === 'Atrasado') ca.font = { bold: true, color: { argb: 'FFB02A37' } };
+    if (l.sitAzul === 'Em trânsito') ca.font = { color: { argb: 'FF1B4F9C' } };
   });
   ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: cols.length } };
   ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
@@ -645,7 +674,7 @@ async function exportExcel() {
     const rows = filtered.map(r => ({
       'AWB': r.awb, 'Requisição': r.requisicao, 'Destinatário': r.destinatario, 'Destino': r.destino,
       'Emissão_Cte': r.emissao, 'Previsão Azul': r.prev_entrega, 'Entrega real': r.data_entrega,
-      'Situação do prazo': situacaoPrazo(r, new Date(agora.getFullYear(), agora.getMonth(), agora.getDate())).sit,
+      'Situação do prazo (Dehon)': situacaoPrazoDehon(r, new Date(agora.getFullYear(), agora.getMonth(), agora.getDate())).sit,
       'Prod_Dehon': r.ent_dehon, 'Frete (R$)': r.frete, 'Valor Nota (R$)': r.valor_produto, 'Status': r.status,
     }));
     const ws = XLSX.utils.json_to_sheet(rows), wb = XLSX.utils.book_new();
