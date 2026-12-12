@@ -184,7 +184,7 @@
   <div class="charts">
     <div class="chart-card">
       <div class="chart-head">
-        <div class="chart-title">Situação do prazo de entrega (Azul)</div>
+        <div class="chart-title">Situação do prazo de entrega (Dehon)</div>
         <select id="fPrazoMes" onchange="renderPrazo()" title="Período considerado neste quadro"></select>
       </div>
       <div class="prazo-body">
@@ -194,7 +194,7 @@
       <div class="prazo-ind" id="prazoInd"></div>
     </div>
     <div class="chart-card">
-      <div class="chart-title">Envios por mês — situação do prazo</div>
+      <div class="chart-title">Envios por mês — situação do prazo Dehon</div>
       <div style="position:relative;height:290px"><canvas id="chartMes"></canvas></div>
     </div>
   </div>
@@ -264,7 +264,7 @@ const DATA_URL = 'envios.json';
 
 // Versao do painel. Ao abrir, confere se ha versao mais nova publicada e recarrega sozinho
 // (evita ficar preso numa copia antiga guardada pelo navegador). Mude BUILD a cada publicacao.
-const BUILD = '2026-12-12b';
+const BUILD = '2026-12-12c';
 (function checarVersao() {
   fetch('index.html?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
     const m = t.match(/const BUILD = '([^']+)'/);
@@ -363,11 +363,13 @@ function entAzul(r) {
 // Usada TANTO no card quanto no filtro, para os dois nunca divergirem.
 function estaAtrasado(r) {
   if (r.status === 'Entregue' || r.status === 'Cancelado') return false;
-  const p = parseBR(r.prev_entrega);
+  // prazo Dehon (inclusao + 5 dias uteis); se o envio nao tem Prod_Dehon, vale a previsao da Azul
+  const p = (parseBR(r.ent_dehon) ? somaDiasUteis(parseBR(r.ent_dehon), 5) : null) || parseBR(r.prev_entrega);
   if (!p) return false;
   const hoje = new Date(); hoje.setHours(0,0,0,0);
   return p < hoje;
 }
+
 
 // Status mostrado em toda a tela. Se o envio esta atrasado, "Atrasado"
 // SUBSTITUI o status real da transportadora (tabela, cards, filtro e grafico).
@@ -774,13 +776,14 @@ document.addEventListener('click', e => {
 const PZ_COR = {
   'Entregue no prazo': '#1a7a44', 'Entregue fora do prazo': '#c0392b',
   'Em trânsito — no prazo': '#185FA5', 'Atrasado (não entregue)': '#e08a1e',
-  'Cancelado': '#9da3b4', 'Sem previsão': '#cfd3dc',
+  'Cancelado': '#9da3b4', 'Sem Prod_Dehon': '#cfd3dc',
 };
 const PZ_MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 function pzMesChave(r) { if (!r.emissao) return ''; const [, m, y] = r.emissao.split('/'); return (m && y) ? `${y}-${m.padStart(2,'0')}` : ''; }
 function pzRotulo(k) { const [y, m] = k.split('-'); return PZ_MESES[+m - 1] + '/' + y.slice(2); }
 function pzPct(n, d) { return d ? (n / d * 100).toFixed(1).replace('.', ',') + '%' : '—'; }
 
+// Prazo considerado: o da DEHON (Ent_Dehon = inclusao do pedido + 5 dias uteis) contra a entrega real.
 // Quadro "Situacao do prazo": rosca + tabela escrita + indicadores. O seletor de mes vale so para este quadro.
 function renderPrazo() {
   const sel = document.getElementById('fPrazoMes');
@@ -791,21 +794,21 @@ function renderPrazo() {
   const base = sel.value ? DATA.filter(r => pzMesChave(r) === sel.value) : DATA;
 
   const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-  const cont = {}; XL_ORDEM.forEach(k => cont[k] = 0);
+  const cont = {}; XL_ORDEM_DEHON.forEach(k => cont[k] = 0);
   const atrasos = [];
-  base.forEach(r => { const s = situacaoPrazo(r, hoje); cont[s.sit]++; if (s.sit === 'Entregue fora do prazo') atrasos.push(s.dias); });
+  base.forEach(r => { const s = situacaoPrazoDehon(r, hoje); cont[s.sit]++; if (s.sit === 'Entregue fora do prazo') atrasos.push(s.dias); });
   const total = base.length, np = cont['Entregue no prazo'], fp = cont['Entregue fora do prazo'];
 
   document.getElementById('prazoTabela').innerHTML =
     '<div class="pz-row head"><div>Situação</div><div>Qtde</div><div>% total</div></div>' +
-    XL_ORDEM.map(k => `<div class="pz-row${cont[k] ? '' : ' zero'}"><div class="pz-nome" title="${k}"><span class="pz-dot" style="background:${PZ_COR[k]}"></span>${k}</div><div>${cont[k]}</div><div>${pzPct(cont[k], total)}</div></div>`).join('') +
+    XL_ORDEM_DEHON.map(k => `<div class="pz-row${cont[k] ? '' : ' zero'}"><div class="pz-nome" title="${k}"><span class="pz-dot" style="background:${PZ_COR[k]}"></span>${k}</div><div>${cont[k]}</div><div>${pzPct(cont[k], total)}</div></div>`).join('') +
     `<div class="pz-row tot"><div>Total</div><div>${total}</div><div>${total ? '100,0%' : '—'}</div></div>`;
 
   document.getElementById('prazoCentro').innerHTML = `<b>${pzPct(np, np + fp)}</b><span>das entregas<br>no prazo</span>`;
   const media = atrasos.length ? (atrasos.reduce((a, b) => a + b, 0) / atrasos.length).toFixed(1).replace('.', ',') + ' dias' : '—';
   const maior = atrasos.length ? Math.max(...atrasos) + ' dias' : '—';
   document.getElementById('prazoInd').innerHTML =
-    `<div>Entregas realizadas<b>${np + fp}</b></div>` +
+    `<div>Entregas avaliadas<b>${np + fp}</b></div>` +
     `<div>Atraso médio (fora do prazo)<b>${media}</b></div>` +
     `<div>Maior atraso<b>${maior}</b></div>` +
     `<div>Aguardando entrega<b>${cont['Em trânsito — no prazo'] + cont['Atrasado (não entregue)']}</b></div>`;
@@ -815,7 +818,7 @@ function renderPrazo() {
     if (chartStatus) chartStatus.destroy();
     chartStatus = new Chart(ctxS, {
       type: 'doughnut',
-      data: { labels: XL_ORDEM, datasets: [{ data: XL_ORDEM.map(k => cont[k]), backgroundColor: XL_ORDEM.map(k => PZ_COR[k]), borderWidth: 2, borderColor: '#fff' }] },
+      data: { labels: XL_ORDEM_DEHON, datasets: [{ data: XL_ORDEM_DEHON.map(k => cont[k]), backgroundColor: XL_ORDEM_DEHON.map(k => PZ_COR[k]), borderWidth: 2, borderColor: '#fff' }] },
       options: { maintainAspectRatio: false, cutout: '68%', plugins: { legend: { display: false },
         tooltip: { callbacks: { label: c => ` ${c.label}: ${c.parsed} (${pzPct(c.parsed, total)})` } } } }
     });
@@ -830,8 +833,8 @@ function renderCharts() {
   const porMes = {};
   DATA.forEach(r => {
     const k = pzMesChave(r); if (!k) return;
-    if (!porMes[k]) { porMes[k] = {}; XL_ORDEM.forEach(s => porMes[k][s] = 0); }
-    porMes[k][situacaoPrazo(r, hoje).sit]++;
+    if (!porMes[k]) { porMes[k] = {}; XL_ORDEM_DEHON.forEach(s => porMes[k][s] = 0); }
+    porMes[k][situacaoPrazoDehon(r, hoje).sit]++;
   });
   const meses = Object.keys(porMes).sort().slice(-6);
   const ctxM = document.getElementById('chartMes');
@@ -841,7 +844,7 @@ function renderCharts() {
       type: 'bar',
       data: {
         labels: meses.map(pzRotulo),
-        datasets: XL_ORDEM.map(s => ({ label: s, data: meses.map(k => porMes[k][s]), backgroundColor: PZ_COR[s], borderRadius: 2, maxBarThickness: 56 }))
+        datasets: XL_ORDEM_DEHON.map(s => ({ label: s, data: meses.map(k => porMes[k][s]), backgroundColor: PZ_COR[s], borderRadius: 2, maxBarThickness: 56 }))
       },
       options: {
         maintainAspectRatio: false,
@@ -851,7 +854,7 @@ function renderCharts() {
           tooltip: { mode: 'index', filter: i => i.parsed.y > 0,
             callbacks: { footer: itens => {
               const k = meses[itens[0].dataIndex], m = porMes[k];
-              const tot = XL_ORDEM.reduce((a, s) => a + m[s], 0), np = m['Entregue no prazo'], fp = m['Entregue fora do prazo'];
+              const tot = XL_ORDEM_DEHON.reduce((a, s) => a + m[s], 0), np = m['Entregue no prazo'], fp = m['Entregue fora do prazo'];
               return `Total: ${tot}  ·  No prazo: ${pzPct(np, np + fp)} das entregas`;
             } } }
         },
