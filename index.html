@@ -262,6 +262,16 @@
 // Não há servidor — por isso não existe login nem gravação pela tela.
 const DATA_URL = 'envios.json';
 
+// Versao do painel. Ao abrir, confere se ha versao mais nova publicada e recarrega sozinho
+// (evita ficar preso numa copia antiga guardada pelo navegador). Mude BUILD a cada publicacao.
+const BUILD = '2026-12-12b';
+(function checarVersao() {
+  fetch('index.html?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
+    const m = t.match(/const BUILD = '([^']+)'/);
+    if (m && m[1] !== BUILD && !location.search.includes('v=' + m[1])) location.replace(location.pathname + '?v=' + m[1]);
+  }).catch(() => {});
+})();
+
 // ── ESTADO ───────────────────────────────────────────────────────────────────
 const PER_PAGE = 20;
 let DATA = [];
