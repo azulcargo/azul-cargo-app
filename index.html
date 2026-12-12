@@ -82,6 +82,28 @@
   tbody td { padding:9px 14px; border-bottom:1px solid var(--border); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   tbody tr:last-child td { border-bottom:none; }
   tbody tr:hover td { background:var(--surface2); }
+  /* Cor da linha conforme a situacao do prazo Dehon */
+  tbody tr.sit-ok td       { background:#eef9f2; }
+  tbody tr.sit-fora td     { background:#fdeeee; }
+  tbody tr.sit-transito td { background:#eef4fd; }
+  tbody tr.sit-atrasado td { background:#fff3e2; }
+  tbody tr.sit-ok td:first-child       { box-shadow:inset 4px 0 0 #1a7a44; }
+  tbody tr.sit-fora td:first-child     { box-shadow:inset 4px 0 0 #c0392b; }
+  tbody tr.sit-transito td:first-child { box-shadow:inset 4px 0 0 #185FA5; }
+  tbody tr.sit-atrasado td:first-child { box-shadow:inset 4px 0 0 #e08a1e; }
+  tbody tr.sit-cinza td:first-child    { box-shadow:inset 4px 0 0 #cfd3dc; }
+  tbody tr.sit-ok:hover td       { background:#e0f3e8; }
+  tbody tr.sit-fora:hover td     { background:#fbdddd; }
+  tbody tr.sit-transito:hover td { background:#dfeafb; }
+  tbody tr.sit-atrasado:hover td { background:#ffe8c9; }
+  .dt-ok   { color:#146C43; font-weight:600; }
+  .dt-fora { color:#B02A37; font-weight:700; }
+  .dt-atr  { color:#9A4A00; font-weight:700; }
+  .badge.fora { background:var(--red-bg); color:var(--red); }
+  .badge.transito-atr { background:#ffe2c2; color:#9A4A00; }
+  .tab-legenda { display:flex; gap:16px; flex-wrap:wrap; padding:8px 16px; border-bottom:1px solid var(--border); font-size:12px; color:var(--text2); }
+  .tab-legenda span { display:flex; align-items:center; gap:6px; }
+  .tab-legenda i { width:12px; height:12px; border-radius:3px; display:inline-block; }
   .awb-cell { font-family:'Courier New',monospace; font-size:12px; color:var(--text2); }
   .badge { display:inline-block; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:600; white-space:nowrap; }
   .badge.entregue  { background:var(--green-bg);  color:var(--green); }
@@ -220,6 +242,14 @@
       </button>
       <span class="result-count" id="resultCount"></span>
     </div>
+    <div class="tab-legenda">
+      <span><i style="background:#1a7a44"></i>Entregue no prazo</span>
+      <span><i style="background:#c0392b"></i>Entregue fora do prazo</span>
+      <span><i style="background:#185FA5"></i>Em trânsito — no prazo</span>
+      <span><i style="background:#e08a1e"></i>Atrasado (não entregue)</span>
+      <span><i style="background:#cfd3dc"></i>Cancelado / sem Prod_Dehon</span>
+      <span style="margin-left:auto">Prazo Dehon = inclusão + 5 dias úteis · passe o mouse na linha para ver os dias</span>
+    </div>
     <table>
       <thead><tr>
         <th style="width:120px">AWB</th>
@@ -232,7 +262,7 @@
         <th style="width:100px">Ent_Dehon</th>
         <th style="width:65px">Frete</th>
         <th style="width:90px">Valor Nota</th>
-        <th style="width:90px">Status</th>
+        <th style="width:135px">Status</th>
       </tr></thead>
       <tbody id="tbody"></tbody>
     </table>
@@ -264,7 +294,7 @@ const DATA_URL = 'envios.json';
 
 // Versao do painel. Ao abrir, confere se ha versao mais nova publicada e recarrega sozinho
 // (evita ficar preso numa copia antiga guardada pelo navegador). Mude BUILD a cada publicacao.
-const BUILD = '2026-12-12c';
+const BUILD = '2026-12-12d';
 (function checarVersao() {
   fetch('index.html?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
     const m = t.match(/const BUILD = '([^']+)'/);
@@ -423,21 +453,37 @@ function renderCards() {
 function renderTable() {
   const start = page * PER_PAGE;
   const end   = Math.min(start + PER_PAGE, filtered.length);
-  document.getElementById('tbody').innerHTML = filtered.slice(start, end).map(r => `
-    <tr>
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  const CLS = { 'Entregue no prazo': 'sit-ok', 'Entregue fora do prazo': 'sit-fora', 'Em trânsito — no prazo': 'sit-transito',
+                'Atrasado (não entregue)': 'sit-atrasado', 'Cancelado': 'sit-cinza', 'Sem Prod_Dehon': 'sit-cinza' };
+  document.getElementById('tbody').innerHTML = filtered.slice(start, end).map(r => {
+    const s = situacaoPrazoDehon(r, hoje);            // situacao pelo prazo Dehon x entrega real
+    let dica = s.sit;
+    if (s.dias !== null) {
+      if (s.sit === 'Entregue no prazo')            dica += s.dias === 0 ? ' — entregue no dia do prazo' : ` — ${-s.dias} dia(s) antes do prazo`;
+      else if (s.sit === 'Entregue fora do prazo')  dica += ` — ${s.dias} dia(s) de atraso`;
+      else if (s.sit === 'Atrasado (não entregue)') dica += ` — ${s.dias} dia(s) de atraso até hoje`;
+      else if (s.sit === 'Em trânsito — no prazo')  dica += s.dias === 0 ? ' — prazo vence hoje' : ` — faltam ${-s.dias} dia(s)`;
+    }
+    const clsEnt  = s.sit === 'Entregue no prazo' ? 'dt-ok' : s.sit === 'Entregue fora do prazo' ? 'dt-fora' : '';
+    const clsPrz  = s.sit === 'Atrasado (não entregue)' ? 'dt-atr' : '';
+    let selo = badge(statusEfetivo(r));
+    if (s.sit === 'Entregue no prazo')       selo = `<span class="badge entregue">Entregue no prazo</span>`;
+    if (s.sit === 'Entregue fora do prazo')  selo = `<span class="badge fora">Entregue c/ atraso</span>`;
+    return `
+    <tr class="${CLS[s.sit] || ''}" title="${dica}">
       <td class="awb-cell">${r.awb}</td>
       <td class="awb-cell">${r.requisicao || '—'}</td>
       <td>${r.destinatario || '—'}</td>
       <td>${r.destino || '—'}</td>
       <td>${r.emissao || '—'}</td>
-      <td>${entAzul(r) || '—'}</td>
+      <td class="${clsEnt}">${entAzul(r) || '—'}</td>
       <td>${r.ent_dehon || '—'}</td>
-      <td style="text-align:center">${prazoDehon(r.ent_dehon)}</td>
+      <td style="text-align:center" class="${clsPrz}">${prazoDehon(r.ent_dehon)}</td>
       <td>${r.frete > 0 ? 'R$ ' + Number(r.frete).toFixed(2) : '—'}</td>
       <td>${r.valor_produto > 0 ? 'R$ ' + Number(r.valor_produto).toFixed(2) : '—'}</td>
-      <td>${badge(statusEfetivo(r))}</td>
-
-    </tr>`).join('');
+      <td>${selo}</td>
+    </tr>`; }).join('');
   document.getElementById('pagInfo').textContent = filtered.length > 0 ? `${start+1}–${end} de ${filtered.length}` : '0 resultados';
   document.getElementById('btnPrev').disabled = page === 0;
   document.getElementById('btnNext').disabled = end >= filtered.length;
